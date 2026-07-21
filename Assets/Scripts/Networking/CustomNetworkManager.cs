@@ -20,15 +20,47 @@ public class CustomNetworkManager : NetworkManager
 
     void OnServerReceiveCreateRoom(NetworkConnectionToClient conn, CreateRoomMessage msg)
     {
-        Debug.Log($"Server received CreateRoomMessage: roomId={msg.requestedRoomId}, limit={msg.playerLimit}");
+        Debug.Log($"Server received CreateRoomMessage: roomId={msg.requestedRoomId}, limit={msg.playerLimit}, scene={msg.sceneName}");
 
-        if (!roomManager.activeRooms.ContainsKey(msg.requestedRoomId))
+        bool isNewRoom = !roomManager.activeRooms.ContainsKey(msg.requestedRoomId);
+
+        if (isNewRoom)
         {
-            RoomSession newRoom = new RoomSession(msg.requestedRoomId, msg.playerLimit);
+            RoomSession newRoom = new RoomSession(msg.requestedRoomId, msg.playerLimit, msg.sceneName);
             roomManager.activeRooms.Add(msg.requestedRoomId, newRoom);
             Debug.Log($"Room '{msg.requestedRoomId}' created with limit {msg.playerLimit}.");
         }
+
+        bool joined = roomManager.TryJoinRoom(msg.requestedRoomId, conn);
+
+        if (!joined)
+        {
+            conn.Send(new RoomJoinFailedMessage { reason = "Could not join the room you just created." });
+            return;
+        }
+
+        conn.Send(new RoomJoinSuccessMessage { roomId = msg.requestedRoomId });
+
+        if (roomManager.activeRooms.TryGetValue(msg.requestedRoomId, out RoomSession r))
+        {
+            conn.Send(new RoomInfoMessage
+            {
+                roomId = r.roomId,
+                playerCount = r.currentPlayers.Count,
+                maxPlayers = r.maxPlayers
+            });
+        }
+
+        if (isNewRoom)
+        {
+            roomManager.LoadLevelForRoom(msg.requestedRoomId, msg.sceneName);
+        }
+        else
+        {
+            conn.Send(new LoadAdditiveSceneMessage { sceneName = msg.sceneName });
+        }
     }
+
     void OnServerReceiveJoinRoom(NetworkConnectionToClient conn, JoinRoomMessage msg)
     {
         bool success = roomManager.TryJoinRoom(msg.targetRoomId, conn);
@@ -36,10 +68,21 @@ public class CustomNetworkManager : NetworkManager
         if (!success)
         {
             conn.Send(new RoomJoinFailedMessage { reason = "Room is full or does not exist." });
+            return;
         }
-        else
+
+        conn.Send(new RoomJoinSuccessMessage { roomId = msg.targetRoomId });
+
+        if (roomManager.activeRooms.TryGetValue(msg.targetRoomId, out RoomSession room))
         {
-            conn.Send(new RoomJoinSuccessMessage { roomId = msg.targetRoomId });
+            conn.Send(new RoomInfoMessage
+            {
+                roomId = room.roomId,
+                playerCount = room.currentPlayers.Count,
+                maxPlayers = room.maxPlayers
+            });
+
+            conn.Send(new LoadAdditiveSceneMessage { sceneName = room.sceneName });
         }
     }
 }

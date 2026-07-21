@@ -4,6 +4,7 @@ public struct CreateRoomMessage : NetworkMessage
 {
     public string requestedRoomId;
     public int playerLimit;
+    public string sceneName;
 }
 
 public struct JoinRoomMessage : NetworkMessage
@@ -19,4 +20,15 @@ public struct RoomJoinFailedMessage : NetworkMessage
 public struct RoomJoinSuccessMessage : NetworkMessage
 {
     public string roomId;
+}
+
+public struct RoomInfoMessage : NetworkMessage
+{
+    public string roomId;
+    public int playerCount;
+    public int maxPlayers;
+}
+public struct LoadAdditiveSceneMessage : NetworkMessage
+{
+    public string sceneName;
 }
