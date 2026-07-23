@@ -68,6 +68,30 @@ public class PlayerInteraction : NetworkBehaviour
                 Debug.LogWarning("No QuestSafe found in scene to interact with.");
             }
         }
+
+        if (Input.GetKeyDown(KeyCode.C))
+        {
+            CmdChangeColor();
+        }
+
+        if (Input.GetKeyDown(KeyCode.I))
+        {
+            PlayerInventory inv = GetComponent<PlayerInventory>();
+            if (inv != null)
+            {
+                inv.CmdAddItem("Gold Key");
+            }
+        }
+    }
+
+    [Command]
+    private void CmdChangeColor()
+    {
+        PlayerVisuals visuals = GetComponent<PlayerVisuals>();
+        if (visuals != null)
+        {
+            visuals.SetRandomColor();
+        }
     }
 
     [Command]
