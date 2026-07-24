@@ -16,6 +16,24 @@ public class CustomNetworkManager : NetworkManager
         base.OnStartServer();
         NetworkServer.RegisterHandler<CreateRoomMessage>(OnServerReceiveCreateRoom);
         NetworkServer.RegisterHandler<JoinRoomMessage>(OnServerReceiveJoinRoom);
+        NetworkServer.RegisterHandler<LeaveRoomMessage>(OnServerReceiveLeaveRoom);
+    }
+
+    public override void OnServerDisconnect(NetworkConnectionToClient conn)
+    {
+        if (roomManager != null)
+        {
+            roomManager.LeaveRoom(conn);
+        }
+        base.OnServerDisconnect(conn);
+    }
+
+    void OnServerReceiveLeaveRoom(NetworkConnectionToClient conn, LeaveRoomMessage msg)
+    {
+        if (roomManager != null)
+        {
+            roomManager.LeaveRoom(conn, msg.roomId);
+        }
     }
 
     void OnServerReceiveCreateRoom(NetworkConnectionToClient conn, CreateRoomMessage msg)
@@ -43,12 +61,7 @@ public class CustomNetworkManager : NetworkManager
 
         if (roomManager.activeRooms.TryGetValue(msg.requestedRoomId, out RoomSession r))
         {
-            conn.Send(new RoomInfoMessage
-            {
-                roomId = r.roomId,
-                playerCount = r.currentPlayers.Count,
-                maxPlayers = r.maxPlayers
-            });
+            BroadcastRoomInfo(r);
         }
 
         if (isNewRoom)
@@ -75,14 +88,23 @@ public class CustomNetworkManager : NetworkManager
 
         if (roomManager.activeRooms.TryGetValue(msg.targetRoomId, out RoomSession room))
         {
-            conn.Send(new RoomInfoMessage
-            {
-                roomId = room.roomId,
-                playerCount = room.currentPlayers.Count,
-                maxPlayers = room.maxPlayers
-            });
-
+            BroadcastRoomInfo(room);
             conn.Send(new LoadAdditiveSceneMessage { sceneName = room.sceneName });
+        }
+    }
+
+    void BroadcastRoomInfo(RoomSession room)
+    {
+        RoomInfoMessage infoMsg = new RoomInfoMessage
+        {
+            roomId = room.roomId,
+            playerCount = room.currentPlayers.Count,
+            maxPlayers = room.maxPlayers
+        };
+
+        foreach (NetworkConnectionToClient c in room.currentPlayers)
+        {
+            c.Send(infoMsg);
         }
     }
 }

@@ -12,6 +12,11 @@ public struct JoinRoomMessage : NetworkMessage
     public string targetRoomId;
 }
 
+public struct LeaveRoomMessage : NetworkMessage
+{
+    public string roomId;
+}
+
 public struct RoomJoinFailedMessage : NetworkMessage
 {
     public string reason;
@@ -28,7 +33,13 @@ public struct RoomInfoMessage : NetworkMessage
     public int playerCount;
     public int maxPlayers;
 }
+
 public struct LoadAdditiveSceneMessage : NetworkMessage
+{
+    public string sceneName;
+}
+
+public struct UnloadAdditiveSceneMessage : NetworkMessage
 {
     public string sceneName;
 }

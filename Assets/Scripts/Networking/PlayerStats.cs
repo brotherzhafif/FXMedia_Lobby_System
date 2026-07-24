@@ -11,24 +11,30 @@ public class PlayerStats : NetworkBehaviour
     public Slider healthSlider;
     public TMP_Text healthText;
 
-    public override void OnStartLocalPlayer()
+    public override void OnStartClient()
     {
-        GameObject sliderObj = GameObject.Find("HealthBar");
-        GameObject textObj = GameObject.Find("HealthText");
-
-        if (sliderObj != null) healthSlider = sliderObj.GetComponent<Slider>();
-        if (textObj != null) healthText = textObj.GetComponent<TMP_Text>();
-
+        base.OnStartClient();
+        FindUIReferences();
         UpdateHealthUI(health);
     }
 
-    void OnHealthChanged(int oldHealth, int newHealth)
+    private void FindUIReferences()
     {
+        // PENTING: Gunakan GetComponentInChildren pada prefab player ini, BUKAN GameObject.Find
+        // Supaya HP Text & Slider terhubung ke masing-masing player (Player 1 ke UI Player 1, Player 2 ke UI Player 2)
+        if (healthSlider == null) healthSlider = GetComponentInChildren<Slider>(true);
+        if (healthText == null) healthText = GetComponentInChildren<TMP_Text>(true);
+    }
+
+    private void OnHealthChanged(int oldHealth, int newHealth)
+    {
+        FindUIReferences();
         UpdateHealthUI(newHealth);
     }
 
-    void UpdateHealthUI(int value)
+    private void UpdateHealthUI(int value)
     {
+        FindUIReferences();
         if (healthSlider != null) healthSlider.value = value;
         if (healthText != null) healthText.text = $"{value} HP";
     }
@@ -37,6 +43,6 @@ public class PlayerStats : NetworkBehaviour
     public void CmdTakeDamage(int amount)
     {
         health = Mathf.Max(0, health - amount);
-        Debug.Log($"Server calculated new health: {health}");
+        Debug.Log($"Server calculated new health for connection {connectionToClient.connectionId}: {health}");
     }
 }
